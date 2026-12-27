@@ -1,0 +1,15 @@
+{
+  "name": "sipky",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Darts scorer that measures each player's accuracy and shows where to aim",
+  "scripts": {
+    "start": "node serve.js",
+    "test": "node tests/engine.test.js && node tests/versus.test.js",
+    "test:simulate": "node tests/simulate.test.js",
+    "test:browser": "node tests/browser/friends.js && node tests/browser/carry.js && node tests/browser/layout.js"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

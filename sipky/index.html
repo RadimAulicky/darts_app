@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Šipky</title>
+<meta name="claude:search" content="A darts scorer and aiming calculator for a group of friends. Players tap where each dart landed on a large dartboard; the app keeps score, measures how accurate each player is, and shows where to aim for the best chance of finishing or winning. Green page with a red header. Also known as a darts checkout helper, 501 scorer or dartboard aim optimizer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Saira+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header>
+  <h1>Šipky</h1>
+  <nav aria-label="View">
+    <button id="tab-play" type="button">Play</button>
+    <button id="tab-players" type="button">Players</button>
+  </nav>
+</header>
+<main>
+  <section id="setup" hidden>
+    <h2 class="big">New game</h2>
+    <h3 id="who-l">Who’s playing? Tap in throwing order.</h3>
+    <div class="seg" id="pick" role="group" aria-labelledby="who-l"></div>
+    <form class="add" id="setup-add"><label for="setup-name">Add a friend</label><div><input id="setup-name" type="text" maxlength="20" autocomplete="off" placeholder="Name"><button type="submit">Add</button></div></form>
+    <h3>Start from</h3>
+    <div class="seg" id="starts" role="group" aria-label="Start from"></div>
+    <div class="field" id="custom-box"><label for="custom">Starting score</label><input id="custom" type="text" inputmode="numeric" maxlength="4" autocomplete="off"></div>
+    <h3>Finish on</h3>
+    <div class="seg" id="setup-outs" role="group" aria-label="Finish on"></div>
+    <p class="note" id="setup-note" role="alert"></p>
+    <div class="row"><button id="start" class="go" type="button">Start game</button><button id="cancel" type="button">Back</button></div>
+  </section>
+
+  <section id="top">
+    <div id="play-top">
+      <div class="left">
+        <label for="left" id="left-l">Left</label>
+        <input id="left" type="text" inputmode="numeric" autocomplete="off" maxlength="4" aria-describedby="note">
+        <div id="pips" role="group" aria-label="Darts in hand"></div>
+      </div>
+      <div class="advice" aria-live="polite">
+        <p id="say">Aim at</p>
+        <p id="target">…</p>
+        <p id="hint"></p>
+        <p id="odds-line"></p>
+      </div>
+    </div>
+    <div id="seats" hidden></div>
+    <div id="players-top" hidden>
+      <div class="seg" id="who" role="group" aria-label="Player"></div>
+      <form class="add" id="add" hidden><label for="add-name">Friend’s name</label><div><input id="add-name" type="text" maxlength="20" autocomplete="off"><button type="submit">Add</button></div></form>
+      <p id="cal-title"></p>
+      <p id="cal-hint"></p>
+    </div>
+    <p id="note" class="note" role="alert"></p>
+  </section>
+
+  <section id="boardbox">
+    <svg id="board" viewBox="-226 -226 452 452" role="img" aria-label="Dartboard. Tap where a dart landed. The number pad enters scores by keyboard."></svg>
+    <div id="loupe" hidden><svg viewBox="-28 -28 56 56" aria-hidden="true"></svg><b></b></div>
+  </section>
+
+  <section id="panel">
+    <div id="play-panel">
+      <div class="row" id="over" hidden><button id="again" class="go" type="button">Play again</button><button id="over-new" type="button">New game</button></div>
+      <div id="aiming">
+        <h3 id="aim-l"></h3>
+        <div class="seg" id="aim" role="group" aria-labelledby="aim-l"></div>
+      </div>
+      <div class="row" id="visit"></div>
+      <p id="visit-note"></p>
+      <div class="row" id="entry">
+        <button id="undo" type="button">Undo</button>
+        <button id="miss" type="button">Missed the board</button>
+        <button id="pad-toggle" type="button" aria-expanded="false" aria-controls="pad">Number pad</button>
+        <button id="total-toggle" type="button" aria-expanded="false" aria-controls="total">Enter a total</button>
+      </div>
+      <div id="pad" hidden>
+        <div class="seg" id="mult" role="group" aria-label="Ring"></div>
+        <div id="nums"></div>
+      </div>
+      <form id="total" class="add" hidden>
+        <label for="total-pts">Total for the whole visit</label>
+        <div><input id="total-pts" type="text" inputmode="numeric" autocomplete="off" maxlength="3" placeholder="0–180"><button type="submit">Enter</button></div>
+        <small>Enter 0 for a bust. A total says nothing about accuracy.</small>
+      </form>
+      <div class="figs">
+        <p><b id="f-dart"></b><span>finish with this dart</span></p>
+        <p><b id="f-visit"></b><span>finish this visit</span></p>
+        <p><b id="f-more"></b><span id="f-more-l">visits to finish</span></p>
+      </div>
+      <div id="odds">
+        <h2>Where this dart is likely to land</h2>
+        <div id="bars"></div>
+        <h2>Other good targets</h2>
+        <p id="others"></p>
+      </div>
+      <label class="check"><input type="checkbox" id="heat"><span>Show good places to aim<small>Bright areas cost little. Dark areas cost a lot.</small></span></label>
+      <label class="check" id="must-box"><input type="checkbox" id="must"><span>I must finish this visit<small>For when someone else is about to win.</small></span></label>
+      <div id="play-low"><div id="game">
+      <h2>Game</h2>
+      <div class="seg" id="outs" role="group" aria-label="How a game ends"></div>
+      <div class="row gap"><button id="new" type="button">New game</button></div>
+      <p id="log-title"></p>
+      <ol id="log" reversed></ol>
+      </div></div>
+    </div>
+
+    <div id="players-panel" hidden>
+      <div class="field"><label for="cal-target">Throw at</label><select id="cal-target"></select></div>
+      <div class="row">
+        <button id="cal-undo" type="button">Remove last dart</button>
+        <button id="cal-clear" type="button">Clear all darts</button>
+      </div>
+      <h2 id="throw-l"></h2>
+      <div class="seg" id="source" role="group" aria-label="Which spread to use"></div>
+      <div id="measured"></div>
+      <div id="estimate">
+        <label for="spread">Half the darts land within <b id="spread-v"></b> of the target</label>
+        <input id="spread" type="range" min="4" max="60" step="1">
+        <div class="ends"><span>Tight</span><span>Wide</span></div>
+        <div class="seg" id="presets" role="group" aria-label="Typical players"></div>
+      </div>
+      <p id="avg"></p>
+      <div id="players-low"><div id="group">
+      <h2>Everyone</h2>
+      <table><thead><tr><th scope="col">Player</th><th scope="col">Average</th><th scope="col">Won</th><th scope="col">Spread</th></tr></thead><tbody id="everyone"></tbody></table>
+      <p class="fine">Average is for three darts, over all games. Spread is how close half their darts land, once ten are tracked. Smaller is better.</p>
+      <h2>Recent games</h2>
+      <ol id="results"></ol>
+      </div></div>
+      <h2 id="edit-l"></h2>
+      <div class="field"><label for="name">Name</label><input id="name" type="text" maxlength="20" autocomplete="off"></div>
+      <button id="remove" type="button">Remove player</button>
+      <p id="saved"></p>
+    </div>
+  </section>
+</main>
+<script src="engine.js"></script>
+<script src="service.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body></html>
