@@ -35,7 +35,7 @@ const gauss = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI *
 // When this visit is the last, the advice finishes at least as often as usual.
 for (const dbl of [false, true]) for (const c of [2, 19, 40, 57, 81, 100, 170]) {
   const S = D.createSolver(iso(15), dbl), a = S.advise(c, c, 3, false), b = S.advise(c, c, 3, true);
-  assert(b.finish >= a.finish - 0.006, [dbl, c, a.finish, b.finish].join());
+  assert(b.finish >= a.finish - 0.003, [dbl, c, a.finish, b.finish].join());
 }
 // Published result (Tibshirani, Price and Taylor, 2011): for pure scoring the best aim
 // is treble 20 for a tight throw and moves over to treble 19 at a spread of about 16.4 mm.
@@ -60,4 +60,23 @@ assert.equal(D.createSolver(iso(5), true).advise(170, 50, 1).target, 62);
 // fit() recovers a known throw.
 const T = Array.from({ length: 4000 }, () => ({ dx: 8 + 15 * gauss(), dy: -3 + 25 * gauss() })), f = D.fit(T);
 assert(Math.abs(f.sx - 15) < 1 && Math.abs(f.sy - 25) < 1 && Math.abs(f.dx - 8) < 1 && Math.abs(f.dy + 3) < 1.5);
+// Expected visits, checked against a brute-force search of every aim on a 4 mm grid.
+for (const [sd, dbl, from, want] of [[11.9, false, 301, 4.5162], [11.9, true, 81, 2.6124], [20.4, false, 301, 6.6695], [38, false, 121, 4.8959]]) {
+  const S = D.createSolver(iso(sd), dbl);
+  S.solveTo(from);
+  assert(Math.abs(S.V[from] / want - 1) < 0.001, [sd, dbl, from, S.V[from]].join());
+}
+
+// A few wild darts are recognised as such and don't stretch the spread.
+{
+  const near = D.halfDistance(iso(12)), wild = Array.from({ length: 200 }, (_, i) => { const s = i % 12 ? 12 : 60; return { dx: s * gauss(), dy: s * gauss() }; });
+  const w = D.fit(wild), calm = D.fit(wild.map(t => t).filter((_, i) => i % 12));
+  assert(w.tail > 0 && Math.abs(D.halfDistance(w) / near - 1) < 0.2, JSON.stringify(w));
+  assert.equal(calm.tail, 0);
+  // Half of the simulated darts land within the stated distance, with a tail too.
+  const S = D.createSolver({ ...iso(20), tail: 0.25 }, false), r = D.halfDistance({ ...iso(20), tail: 0.25 });
+  assert(Math.abs(S.distribution(0, 0).reduce((t, p, o) => t + p * (o > 0), 0) - (1 - (1 + (170 / 20) ** 2 * 0.25) ** -2)) < 0.002);
+  assert(Math.abs(1 - (1 + (r / 20) ** 2 * 0.25) ** -2 - 0.5) < 1e-9);
+}
+
 console.log('all passed');

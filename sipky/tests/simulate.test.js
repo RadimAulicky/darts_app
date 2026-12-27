@@ -5,7 +5,7 @@ const assert = require('assert');
 const D = globalThis.Darts;
 const rnd = (() => { let a = 1; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();
 const gauss = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
-const CASES = [[false, 60, 20], [true, 40, 20], [false, 101, 30]];
+const CASES = [[false, 60, 20], [true, 40, 20], [false, 41, 30]];
 for (const [dbl, from, sd] of process.argv[2] ? [CASES[process.argv[2]]] : CASES) {
   const p = { sx: sd, sy: sd * 1.3, rho: 0.3, dx: 5, dy: -4 }, S = D.createSolver(p, dbl), memo = {};
   const N = 20000; let sum = 0, sq = 0, first = 0;
