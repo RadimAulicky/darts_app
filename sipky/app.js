@@ -25,14 +25,23 @@ const thrower = () => seatPlayer(G().cur);
 const over = () => G().seats.some(s => s.left === 0);
 
 // ---------- Throw model ----------
-const halfOf = m => HALF * Math.sqrt((m.sx ** 2 + m.sy ** 2) / 2);
+const halfOf = D.halfDistance;
 const cm = mm => (mm / 10).toFixed(1) + ' cm';
+// Fitting looks at every dart, so the last answer for each player is kept.
+const fits = new Map();
+function fitted(p) {
+  const t = p.throws, key = [t.length, t[0]?.k, t[t.length - 1]?.k].join(), was = fits.get(p.id);
+  if (was?.key === key) return was.f;
+  const f = D.fit(t);
+  fits.set(p.id, { key, f });
+  return f;
+}
 const measured = p => p.source === 'measured' && p.throws.length >= MIN_THROWS;
 function model(p) {
-  const f = measured(p) && D.fit(p.throws);
-  if (f) return { sx: +f.sx.toFixed(1), sy: +f.sy.toFixed(1), rho: +f.rho.toFixed(2), dx: +f.dx.toFixed(1), dy: +f.dy.toFixed(1) };
+  const f = measured(p) && fitted(p);
+  if (f) return { sx: +f.sx.toFixed(1), sy: +f.sy.toFixed(1), rho: +f.rho.toFixed(2), dx: +f.dx.toFixed(1), dy: +f.dy.toFixed(1), tail: f.tail };
   const s = +(p.half / HALF).toFixed(2);
-  return { sx: s, sy: s, rho: 0, dx: 0, dy: 0 };
+  return { sx: s, sy: s, rho: 0, dx: 0, dy: 0, tail: 0 };
 }
 // A new throw model takes a second to solve. During a game a player's model is only
 // renewed between visits, and only once there is a good number of new darts.
@@ -226,7 +235,7 @@ function wedge(r0, r1, i, fill) {
   document.querySelector('#loupe svg').innerHTML = '<use href="#scene"/><path id="cross" d="" stroke="#ffe02e" stroke-width=".7" fill="none"/>';
 }
 // Ellipse holding half the darts, from the covariance.
-function ellipse(m, x, y, k = HALF) {
+function ellipse(m, x, y, k = D.halfDistance({ sx: 1, sy: 1, tail: m.tail })) {
   const a = m.sx ** 2, b = m.sy ** 2, c = m.rho * m.sx * m.sy;
   const t = (a + b) / 2, d = Math.hypot((a - b) / 2, c), angle = Math.atan2(2 * c, a - b) / 2;
   return `cx="0" cy="0" rx="${(k * Math.sqrt(t + d)).toFixed(1)}" ry="${(k * Math.sqrt(Math.max(1, t - d))).toFixed(1)}" transform="translate(${x.toFixed(1)} ${(-y).toFixed(1)}) rotate(${(-angle * 180 / Math.PI).toFixed(1)})"`;
@@ -267,7 +276,8 @@ function drawHeat(a) {
     px.data[k + 3] = q === q ? 205 * Math.min(1, Math.sqrt(Math.max(0, q - lo) / span)) : 205;
   }
   x.putImageData(px, 0, 0);
-  im.setAttribute('href', cv.toDataURL());
+  const from = a.o0 - a.cell / 2, size = n * a.cell;
+  for (const [k, v2] of [['x', from], ['y', from], ['width', size], ['height', size], ['href', cv.toDataURL()]]) im.setAttribute(k, v2);
 }
 
 // ---------- Tapping the board ----------
@@ -435,20 +445,20 @@ function renderPlayers() {
   $('cal-undo').disabled = $('cal-clear').disabled = !n;
   $('cal-clear').textContent = armed === 'clear' ? 'Tap again to clear ' + n : 'Clear all darts';
   $('throw-l').textContent = whose(p) + ' throw';
-  const real = measured(p), f = real && D.fit(p.throws), you = isMe(p);
+  const real = measured(p), f = real && fitted(p), you = isMe(p);
   seg('source', [['measured', 'From tracked darts'], ['estimate', 'Estimate']], real ? 'measured' : 'estimate');
   $('source').firstElementChild.disabled = need > 0;
   $('estimate').hidden = real; $('measured').hidden = !real;
   if (real) {
     const drift = Math.hypot(f.dx, f.dy), dir = [Math.abs(f.dx) >= 1 && Math.round(Math.abs(f.dx)) + ' mm ' + (f.dx < 0 ? 'left' : 'right'), Math.abs(f.dy) >= 1 && Math.round(Math.abs(f.dy)) + ' mm ' + (f.dy < 0 ? 'below' : 'above')].filter(Boolean).join(' and ') + (Math.abs(f.dy) >= 1 ? '' : ' of');
-    $('measured').innerHTML = `<div class="figs"><p><b>${cm(halfOf(f))}</b><span>half the darts land this close to their centre</span></p><p><b>${cm(HALF * f.sx)}</b><span>half-spread sideways</span></p><p><b>${cm(HALF * f.sy)}</b><span>half-spread up and down</span></p></div><p class="more">${drift >= 1 ? 'On average ' + (you ? 'your' : 'the') + ' darts land ' + dir + ' the target.' : 'No clear drift to one side.'} With ${n} darts the spread is known to about ${Math.round(100 / (2 * Math.sqrt(n - 1)))}% either way.</p>`;
+    $('measured').innerHTML = `<div class="figs"><p><b>${cm(halfOf(f))}</b><span>half the darts land this close to their centre</span></p><p><b>${cm(halfOf({ ...f, sy: f.sx }))}</b><span>half-spread sideways</span></p><p><b>${cm(halfOf({ ...f, sx: f.sy }))}</b><span>half-spread up and down</span></p></div><p class="more">${drift >= 1 ? 'On average ' + (you ? 'your' : 'the') + ' darts land ' + dir + ' the target.' : 'No clear drift to one side.'} With ${n} darts the spread is known to about ${Math.round(100 / (2 * Math.sqrt(n - 1)))}% either way.${f.tail ? ' Now and then a dart goes well wide. The app plans for that without treating every dart as less accurate.' : ''}</p>`;
   }
   if (document.activeElement !== $('spread')) $('spread').value = p.half;
   $('spread-v').textContent = cm(p.half);
   seg('presets', PRESETS.map(([l, v]) => [v, l]), p.half);
 
   const t = totals(), rank = q => t[q.id]?.darts ? t[q.id].pts / t[q.id].darts : -1;
-  $('everyone').innerHTML = [...all].sort((a, b) => rank(b) - rank(a)).map(q => { const w = t[q.id]; return `<tr><td><button type="button" data-v="${esc(q.id)}">${esc(q.name)}</button></td><td>${w ? avg3(w.pts, w.darts) : '–'}</td><td>${w?.games ? w.won + ' of ' + w.games : '–'}</td><td>${q.throws.length >= MIN_THROWS ? cm(halfOf(D.fit(q.throws))) : '–'}</td></tr>`; }).join('');
+  $('everyone').innerHTML = [...all].sort((a, b) => rank(b) - rank(a)).map(q => { const w = t[q.id]; return `<tr><td><button type="button" data-v="${esc(q.id)}">${esc(q.name)}</button></td><td>${w ? avg3(w.pts, w.darts) : '–'}</td><td>${w?.games ? w.won + ' of ' + w.games : '–'}</td><td>${q.throws.length >= MIN_THROWS ? cm(halfOf(fitted(q))) : '–'}</td></tr>`; }).join('');
   const day = w => new Date(w).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
   const list = results();
   $('results').innerHTML = list.length ? list.slice(0, 20).map(r => {
@@ -507,7 +517,7 @@ $('start').addEventListener('click', () => {
 });
 
 $('undo').addEventListener('click', takeBack);
-$('miss').addEventListener('click', () => { if (picking) { picking = false; } score(0); });
+$('miss').addEventListener('click', () => { picking = false; const known = !!aimPoint(); score(0); if (known && !$('note').textContent) $('note').textContent = 'Scored, but not tracked. If you saw it hit the black ring, undo and tap the spot there.'; });
 $('pad-toggle').addEventListener('click', () => { const p = $('pad'); p.hidden = !p.hidden; $('pad-toggle').setAttribute('aria-expanded', !p.hidden); });
 $('total-toggle').addEventListener('click', () => { const t = $('total'); t.hidden = !t.hidden; $('total-toggle').setAttribute('aria-expanded', !t.hidden); if (!t.hidden) $('total-pts').focus(); });
 $('total').addEventListener('submit', e => { e.preventDefault(); enterTotal($('total-pts').value); });

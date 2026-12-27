@@ -23,7 +23,7 @@ Players and games are saved in the browser you use.
 
 ## How the aiming works
 
-Each player's throw is modelled as a two-dimensional normal distribution around the target, with its own width, height, tilt and drift. From that the engine works out the best aim for every score. Alone, the best aim is the one that finishes in the fewest visits on average. Against others, it is the one most likely to win.
+Each player's throw is modelled as a two-dimensional normal distribution around the target, with its own width, height, tilt and drift. Players who now and then throw a wild dart get a distribution with heavier tails, so those darts don't make the rest look less accurate. From that the engine works out the best aim for every score. Alone, the best aim is the one that finishes in the fewest visits on average. Against others, it is the one most likely to win.
 
 ## Tests
 
